@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cynefin Interactive — إطار عمل تفاعلي</title>
+  <style>
+    :root{
+      --bg0:#040913;
+      --bg1:#071b2a;
+      --bg2:#0b2a3b;
+      --glass: rgba(255,255,255,0.06);
+      --glass2: rgba(255,255,255,0.04);
+      --stroke: rgba(255,255,255,0.11);
+      --text: rgba(255,255,255,0.90);
+      --muted: rgba(255,255,255,0.66);
+      --shadow: rgba(0,0,0,0.35);
+
+      --good:#6ee7b7;
+      --warn:#fbbf24;
+      --info:#93c5fd;
+      --danger:#fb7185;
+      --neutral:#e5e7eb;
+
+      --radius: 18px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; margin:0; overflow:hidden; }
+    body{
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Tahoma, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 65% 10%, rgba(90, 215, 255, 0.18), rgba(0,0,0,0) 60%),
+        radial-gradient(900px 700px at 20% 25%, rgba(110, 231, 183, 0.10), rgba(0,0,0,0) 55%),
+        radial-gradient(900px 700px at 75% 65%, rgba(251, 191, 36, 0.10), rgba(0,0,0,0) 55%),
+        radial-gradient(900px 700px at 20% 85%, rgba(251, 113, 133, 0.10), rgba(0,0,0,0) 55%),
+        linear-gradient(180deg, var(--bg2), var(--bg1) 40%, var(--bg0));
+    }
+
+    /* Layout */
+    .app{
+      position:fixed; inset:0;
+      display:grid;
+      grid-template-columns: minmax(320px, 420px) 1fr;
+      gap:18px;
+      padding:18px;
+      align-items:stretch;
+    }
+
+    @media (max-width: 980px){
+      body{ overflow:auto; }
+      .app{ position:relative; inset:auto; grid-template-columns:1fr; }
+    }
+
+    .card{
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, var(--glass), var(--glass2));
+      border-radius: var(--radius);
+      box-shadow: 0 18px 50px var(--shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Left panel */
+    .panel{
+      padding:16px;
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+    }
+
+    .brand{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding:2px 2px 10px;
+    }
+    .brand h1{
+      margin:0;
+      font-size:16px;
+      letter-spacing:0.2px;
+      font-weight:750;
+    }
+    .brand p{
+      margin:6px 0 0;
+      font-size:12px;
+      color: var(--muted);
+      line-height:1.35;
+    }
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--stroke);
+      background: rgba(255,255,255,0.05);
+      font-size:12px;
+      color: rgba(255,255,255,0.86);
+      white-space:nowrap;
+      user-select:none;
+    }
+    .dot{ width:8px; height:8px; border-radius:999px; background: var(--neutral); box-shadow: 0 0 14px rgba(255,255,255,0.25); }
+
+    .sectionTitle{
+      margin:12px 0 8px;
+      font-size:12px;
+      color: var(--muted);
+      letter-spacing:0.25px;
+    }
+
+    .info{
+      padding:14px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      min-height:0;
+      overflow:auto;
+    }
+
+    .infoHeader{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:10px;
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05);
+      font-size:12px;
+      color: rgba(255,255,255,0.84);
+    }
+
+    .kTitle{
+      margin:0;
+      font-size:15px;
+      font-weight:780;
+      letter-spacing:0.2px;
+    }
+
+    .kSub{
+      margin:8px 0 0;
+      font-size:12px;
+      color: rgba(255,255,255,0.70);
+      line-height:1.55;
+    }
+
+    .kv{
+      display:grid;
+      grid-template-columns: 120px 1fr;
+      gap:8px 12px;
+      margin-top:12px;
+      font-size:12px;
+      align-items:start;
+    }
+    .kv div:nth-child(odd){ color: rgba(255,255,255,0.62); }
+    .kv div:nth-child(even){ color: rgba(255,255,255,0.86); line-height:1.5; }
+
+    .list{
+      margin:10px 0 0;
+      padding:0 18px 0 0;
+      color: rgba(255,255,255,0.82);
+      font-size:12px;
+      line-height:1.55;
+    }
+
+    .controls{
+      margin-top:12px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .btn{
+      appearance:none;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.86);
+      border-radius: 999px;
+      padding:9px 12px;
+      font-size:12px;
+      cursor:pointer;
+      transition: transform .08s ease, background .2s ease, border-color .2s ease;
+      user-select:none;
+    }
+    .btn:hover{ background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.18); }
+    .btn:active{ transform: translateY(1px); }
+
+    .btn.primary{
+      background: rgba(147, 197, 253, 0.14);
+      border-color: rgba(147, 197, 253, 0.22);
+    }
+
+    .seg{
+      display:flex;
+      gap:0;
+      border-radius:999px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,0.14);
+    }
+    .seg button{
+      border:0;
+      background: rgba(255,255,255,0.05);
+      color: rgba(255,255,255,0.80);
+      padding:9px 12px;
+      font-size:12px;
+      cursor:pointer;
+    }
+    .seg button.active{ background: rgba(255,255,255,0.10); color: rgba(255,255,255,0.92); }
+
+    .footerNote{
+      margin-top:12px;
+      font-size:11px;
+      color: rgba(255,255,255,0.58);
+      line-height:1.45;
+    }
+
+    /* Right canvas */
+    .stage{
+      position:relative;
+      padding:16px;
+      min-height:0;
+      overflow:hidden;
+    }
+
+    .stageHeader{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:6px 6px 12px;
+    }
+
+    .stageHeader .meta{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+    }
+
+    .meta .pill .dot{ box-shadow: 0 0 16px rgba(255,255,255,0.22); }
+
+    .hint{
+      font-size:12px;
+      color: rgba(255,255,255,0.66);
+      line-height:1.4;
+    }
+
+    .mapWrap{
+      position:absolute;
+      inset:64px 16px 16px 16px;
+      display:grid;
+      place-items:center;
+    }
+
+    svg{
+      width:min(820px, 100%);
+      height:auto;
+      filter: drop-shadow(0 16px 40px rgba(0,0,0,0.35));
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .quad{
+      cursor:pointer;
+      transition: transform .18s ease, filter .18s ease, opacity .18s ease;
+      opacity:0.95;
+    }
+    .quad:hover{ filter: brightness(1.05); transform: translateY(-1px); }
+    .quad.selected{ opacity:1; filter: brightness(1.10); }
+
+    .centerNode{
+      cursor:pointer;
+      transition: transform .18s ease, filter .18s ease;
+    }
+    .centerNode:hover{ filter: brightness(1.07); transform: translateY(-1px); }
+
+    .legend{
+      position:absolute;
+      right:18px;
+      bottom:18px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      pointer-events:none;
+    }
+
+    .legend .badge{
+      pointer-events:none;
+      justify-content:flex-start;
+      width: 220px;
+      background: rgba(0,0,0,0.18);
+      border-color: rgba(255,255,255,0.12);
+    }
+
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size:11px;
+      padding:2px 6px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.78);
+    }
+
+    /* Calm animated sheen */
+    .sheen{
+      position:absolute;
+      inset:-40% -60%;
+      background: radial-gradient(closest-side, rgba(255,255,255,0.10), rgba(255,255,255,0) 60%);
+      transform: translate3d(-30%, -10%, 0);
+      animation: drift 10s ease-in-out infinite;
+      pointer-events:none;
+      opacity:0.35;
+    }
+    @keyframes drift{
+      0%{ transform: translate3d(-30%, -10%, 0); }
+      50%{ transform: translate3d(10%, 6%, 0); }
+      100%{ transform: translate3d(-30%, -10%, 0); }
+    }
+
+    .srOnly{
+      position:absolute; width:1px; height:1px;
+      padding:0; margin:-1px; overflow:hidden;
+      clip: rect(0,0,0,0); white-space:nowrap; border:0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Left: details panel -->
+    <section class="card panel" aria-label="Cynefin details">
+      <div class="brand">
+        <div>
+          <h1>Cynefin Interactive</h1>
+          <p>خريطة قرار تفاعلية: اختر مجال المشكلة لتعرف “المنطق المناسب” للتصرف.</p>
+        </div>
+        <div class="pill" title="Current selection">
+          <span class="dot" id="dot"></span>
+          <span id="selPill">الاضطراب</span>
+        </div>
+      </div>
+
+      <div class="sectionTitle">تفاصيل المجال</div>
+      <div class="info" id="info" tabindex="0" aria-live="polite"></div>
+
+      <div class="controls">
+        <div class="seg" role="tablist" aria-label="Content mode">
+          <button id="tabEss" class="active" role="tab" aria-selected="true" tabindex="0">الملخص</button>
+          <button id="tabGuide" role="tab" aria-selected="false" tabindex="-1">دليل سريع</button>
+          <button id="tabExamples" role="tab" aria-selected="false" tabindex="-1">أمثلة</button>
+        </div>
+        <button class="btn primary" id="random">اقتراح حالة</button>
+        <button class="btn" id="reset">إعادة ضبط</button>
+      </div>
+
+      <div class="footerNote">
+        مفاتيح: <span class="kbd">1</span> واضح، <span class="kbd">2</span> معقّد، <span class="kbd">3</span> مركّب، <span class="kbd">4</span> فوضوي، <span class="kbd">0</span> الاضطراب.
+      </div>
+    </section>
+
+    <!-- Right: map -->
+    <section class="card stage" aria-label="Cynefin map">
+      <div class="sheen"></div>
+      <div class="stageHeader">
+        <div class="meta">
+          <div class="pill"><span class="dot" style="background: var(--good)"></span><span>واضح</span></div>
+          <div class="pill"><span class="dot" style="background: var(--info)"></span><span>معقّد</span></div>
+          <div class="pill"><span class="dot" style="background: var(--warn)"></span><span>مركّب</span></div>
+          <div class="pill"><span class="dot" style="background: var(--danger)"></span><span>فوضوي</span></div>
+        </div>
+        <div class="hint">انقر على أي منطقة. الفكرة: *طبيعة المشكلة* تحدد *الطريقة*، لا العكس.</div>
+      </div>
+
+      <div class="mapWrap">
+        <div class="srOnly" id="sr">Cynefin map</div>
+        <svg viewBox="0 0 860 620" role="img" aria-labelledby="sr">
+          <!-- frame -->
+          <defs>
+            <linearGradient id="gClear" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="rgba(110,231,183,0.18)"/>
+              <stop offset="1" stop-color="rgba(110,231,183,0.05)"/>
+            </linearGradient>
+            <linearGradient id="gComplicated" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="rgba(147,197,253,0.18)"/>
+              <stop offset="1" stop-color="rgba(147,197,253,0.05)"/>
+            </linearGradient>
+            <linearGradient id="gComplex" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stop-color="rgba(251,191,36,0.18)"/>
+              <stop offset="1" stop-color="rgba(251,191,36,0.05)"/>
+            </linearGradient>
+            <linearGradient id="gChaotic" x1="1" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="rgba(251,113,133,0.18)"/>
+              <stop offset="1" stop-color="rgba(251,113,133,0.05)"/>
+            </linearGradient>
+
+            <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="rgba(0,0,0,0.35)"/>
+            </filter>
+          </defs>
+
+          <rect x="20" y="20" width="820" height="580" rx="26" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.10)"/>
+
+          <!-- quadrant backgrounds -->
+          <!-- Top-left: Clear (Obvious) -->
+          <g id="q_clear" class="quad" data-key="clear">
+            <rect x="60" y="60" width="360" height="240" rx="22" fill="url(#gClear)" stroke="rgba(255,255,255,0.10)"/>
+            <text x="240" y="155" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="20" font-weight="750">الواضح</text>
+            <text x="240" y="185" text-anchor="middle" fill="rgba(255,255,255,0.60)" font-size="14">(Clear / Obvious)</text>
+            <text x="240" y="215" text-anchor="middle" fill="rgba(255,255,255,0.70)" font-size="13">استشعر • صنّف • استجب</text>
+          </g>
+
+          <!-- Top-right: Complicated -->
+          <g id="q_complicated" class="quad" data-key="complicated">
+            <rect x="440" y="60" width="360" height="240" rx="22" fill="url(#gComplicated)" stroke="rgba(255,255,255,0.10)"/>
+            <text x="620" y="155" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="20" font-weight="750">المعقّد</text>
+            <text x="620" y="185" text-anchor="middle" fill="rgba(255,255,255,0.60)" font-size="14">(Complicated)</text>
+            <text x="620" y="215" text-anchor="middle" fill="rgba(255,255,255,0.70)" font-size="13">استشعر • حلّل • استجب</text>
+          </g>
+
+          <!-- Bottom-left: Complex -->
+          <g id="q_complex" class="quad" data-key="complex">
+            <rect x="60" y="320" width="360" height="240" rx="22" fill="url(#gComplex)" stroke="rgba(255,255,255,0.10)"/>
+            <text x="240" y="415" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="20" font-weight="750">المركّب</text>
+            <text x="240" y="445" text-anchor="middle" fill="rgba(255,255,255,0.60)" font-size="14">(Complex)</text>
+            <text x="240" y="475" text-anchor="middle" fill="rgba(255,255,255,0.70)" font-size="13">استكشف • استشعر • استجب</text>
+          </g>
+
+          <!-- Bottom-right: Chaotic -->
+          <g id="q_chaotic" class="quad" data-key="chaotic">
+            <rect x="440" y="320" width="360" height="240" rx="22" fill="url(#gChaotic)" stroke="rgba(255,255,255,0.10)"/>
+            <text x="620" y="415" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="20" font-weight="750">الفوضوي</text>
+            <text x="620" y="445" text-anchor="middle" fill="rgba(255,255,255,0.60)" font-size="14">(Chaotic)</text>
+            <text x="620" y="475" text-anchor="middle" fill="rgba(255,255,255,0.70)" font-size="13">تصرّف • استشعر • استجب</text>
+          </g>
+
+          <!-- central: Disorder -->
+          <g id="q_disorder" class="centerNode" data-key="disorder" filter="url(#soft)">
+            <circle cx="430" cy="310" r="54" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)"/>
+            <circle cx="430" cy="310" r="44" fill="rgba(0,0,0,0.20)" stroke="rgba(255,255,255,0.12)"/>
+            <text x="430" y="305" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-size="16" font-weight="780">الاضطراب</text>
+            <text x="430" y="327" text-anchor="middle" fill="rgba(255,255,255,0.62)" font-size="12">(Disorder)</text>
+          </g>
+
+          <!-- subtle dividers -->
+          <line x1="430" y1="60" x2="430" y2="560" stroke="rgba(255,255,255,0.08)"/>
+          <line x1="60" y1="310" x2="800" y2="310" stroke="rgba(255,255,255,0.08)"/>
+        </svg>
+      </div>
+
+      <div class="legend">
+        <div class="badge"><span class="kbd">انقر</span> لاختيار مجال</div>
+        <div class="badge"><span class="kbd">اقتراح</span> لتجربة حالات</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Cynefin Interactive — single-file SPA (Arabic)
+    // Model: content objects + tiny state machine
+
+    const $ = (id)=>document.getElementById(id);
+
+    const UI = {
+      info: $('info'),
+      dot: $('dot'),
+      selPill: $('selPill'),
+      tabEss: $('tabEss'),
+      tabGuide: $('tabGuide'),
+      tabExamples: $('tabExamples'),
+      random: $('random'),
+      reset: $('reset'),
+      q: {
+        clear: $('q_clear'),
+        complicated: $('q_complicated'),
+        complex: $('q_complex'),
+        chaotic: $('q_chaotic'),
+        disorder: $('q_disorder'),
+      }
+    };
+
+    const COLORS = {
+      clear: 'var(--good)',
+      complicated: 'var(--info)',
+      complex: 'var(--warn)',
+      chaotic: 'var(--danger)',
+      disorder: 'var(--neutral)',
+    };
+
+    const CONTENT = {
+      disorder: {
+        label: 'الاضطراب',
+        en: 'Disorder',
+        tagline: 'لا تعرف أي مجال ينطبق بعد — الناس تميل للعودة لعاداتهم بدل تشخيص المشكلة.',
+        essence: {
+          decision: 'قبل الحل: شخّص المجال.',
+          method: 'قسّم الوضع إلى أجزاء؛ قد تكتشف أن كل جزء يقع في مجال مختلف.',
+          success: 'وضوح في: ما نعرفه/ما لا نعرفه/ما نستطيع اختباره بسرعة.',
+          risk: 'إسقاط نفس الأسلوب على كل شيء (خصوصًا أسلوب “الخبراء”).'
+        },
+        guide: [
+          'اسأل: هل العلاقة بين السبب والنتيجة واضحة للجميع؟',
+          'إن كانت واضحة: أنت غالبًا في “الواضح”.',
+          'إن كانت موجودة لكنها تحتاج خبرة/تحليل: “المعقّد”.',
+          'إن كانت لا تظهر إلا بعد التجربة: “المركّب”.',
+          'إن كان الوضع يتدهور بسرعة ولا يوجد وقت للفهم: “الفوضوي”.'
+        ],
+        examples: [
+          'اجتماع أزمة والجميع يقترح حلولًا متضاربة بدون تعريف المشكلة.',
+          'مشروع ERP فيه شكاوى متعددة: أداء/بيانات/تغيير/مستخدمين — وكل واحدة مجال مختلف.'
+        ]
+      },
+
+      clear: {
+        label: 'الواضح',
+        en: 'Clear / Obvious',
+        tagline: 'العلاقة بين السبب والنتيجة واضحة، ويمكن توحيد أفضل ممارسة.',
+        essence: {
+          decision: 'استشعر → صنّف → استجب',
+          method: 'اعتمد إجراءات قياسية، قوائم تحقق، أتمتة.',
+          success: 'ثبات النتائج وانخفاض التباين.',
+          risk: 'الرضا الزائف + تجاهل إشارات تغيّر السياق.'
+        },
+        guide: [
+          'اكتب معيارًا واحدًا: “إذا حدث X نفعل Y”.',
+          'حوّل المعرفة إلى Checklists وSOP.',
+          'راقب الانحرافات (exceptions) لأنها قد تعني انتقال المجال.'
+        ],
+        examples: [
+          'إعادة تعيين كلمة مرور وفق سياسة.',
+          'تشغيل نهاية اليوم (EOD) مع قائمة تحقق.',
+          'معالجة طلبات متكررة بعملية ثابتة.'
+        ]
+      },
+
+      complicated: {
+        label: 'المعقّد',
+        en: 'Complicated',
+        tagline: 'العلاقة موجودة لكن ليست بديهية — تحتاج تحليلًا وخبرة.',
+        essence: {
+          decision: 'استشعر → حلّل → استجب',
+          method: 'استدع خبراء، حلّل الأسباب، قارن البدائل.',
+          success: 'حل صحيح + مبرّر + قابل للتكرار.',
+          risk: 'تضخم التحليل، أو أن “الخبراء” يفرضون النموذج حتى لو تغيّر الواقع.'
+        },
+        guide: [
+          'عرّف المشكلة بدقة (حدود/افتراضات/قيود).',
+          'استخدم أدوات تحليل: السبب الجذري، محاكاة، اختبارات أداء.',
+          'اختر حلًا من بدائل متعددة مع تبرير واضح.'
+        ],
+        examples: [
+          'تحسين أداء تقرير مالي معقد عبر فهرسة/تجزئة/تحسين استعلامات.',
+          'تصميم هيكلة صلاحيات مع مصفوفة أدوار وفصل مهام.'
+        ]
+      },
+
+      complex: {
+        label: 'المركّب',
+        en: 'Complex',
+        tagline: 'السبب/النتيجة لا يظهران إلا بعد التجربة — الأنماط تنشأ تدريجيًا.',
+        essence: {
+          decision: 'استكشف → استشعر → استجب',
+          method: 'تجارب صغيرة آمنة، مراقبة، تضخيم الناجح، تقليل الفاشل.',
+          success: 'ظهور أنماط + تعلم سريع + مرونة.',
+          risk: 'محاولة فرض “حل نهائي” مبكرًا، أو تجارب كبيرة مدمرة.'
+        },
+        guide: [
+          'صمّم “Safe-to-fail probes”: تجارب لا تُسقط النظام.',
+          'راقب الإشارات (signals) بدل مؤشرات متأخرة فقط.',
+          'قم بتعديل الاتجاه تدريجيًا بدل انقلاب كامل.'
+        ],
+        examples: [
+          'تبني ميزة جديدة للمستخدمين عبر A/B تدريجي ورصد سلوك.',
+          'تغيير ثقافة فريق/تبني نظام عمل جديد عبر تجارب صغيرة.',
+          'حل مقاومة المستخدمين في ERP عبر تدخلات متعددة وقياس استجابة.'
+        ]
+      },
+
+      chaotic: {
+        label: 'الفوضوي',
+        en: 'Chaotic',
+        tagline: 'لا وقت للفهم — الأولوية لإيقاف النزيف واستعادة الحد الأدنى من النظام.',
+        essence: {
+          decision: 'تصرّف → استشعر → استجب',
+          method: 'إجراءات حاسمة قصيرة المدى، تثبيت، ثم نقل الوضع لمجال آخر.',
+          success: 'إيقاف التدهور + استعادة السيطرة.',
+          risk: 'الاستمرار في أسلوب الطوارئ بعد زوال الطوارئ.'
+        },
+        guide: [
+          'نفّذ إجراءً فوريًا لتقليل الضرر (containment).',
+          'حدّد قنوات قرار واضحة (من يقرر؟ خلال كم دقيقة؟).',
+          'بعد الاستقرار: انتقل إلى “المركّب/المعقّد” لفهم ما حدث.'
+        ],
+        examples: [
+          'انهيار خدمة إنتاجية: إيقاف نشر/رجوع نسخة/عزل جزء متسبب.',
+          'هجوم سيبراني جارٍ: فصل أنظمة/تدوير مفاتيح/تعطيل وصول.'
+        ]
+      }
+    };
+
+    const CASES = [
+      { key:'clear', title:'عملية تشغيل يومية', text:'نتائج ثابتة وخطوات واضحة يمكن توحيدها.' },
+      { key:'complicated', title:'تحسين أداء نظام', text:'مشاكل أداء تحتاج تحليل وخبرة وبدائل.' },
+      { key:'complex', title:'تبني تغيير سلوكي', text:'لا تعرف ما ينجح إلا عبر تجارب صغيرة ومراقبة.' },
+      { key:'chaotic', title:'حادث إنتاجي لحظي', text:'الهدف الأول إيقاف النزيف ثم الفهم.' },
+      { key:'disorder', title:'أزمة مشوشة', text:'كل فريق يقترح حلًا مختلفًا لأن المجال لم يُشخّص.' },
+    ];
+
+    const state = {
+      selected: 'disorder',
+      tab: 'essence' // 'essence' | 'guide' | 'examples'
+    };
+
+    function setTab(tab){
+      state.tab = tab;
+      UI.tabEss.classList.toggle('active', tab==='essence');
+      UI.tabGuide.classList.toggle('active', tab==='guide');
+      UI.tabExamples.classList.toggle('active', tab==='examples');
+
+      UI.tabEss.setAttribute('aria-selected', tab==='essence');
+      UI.tabGuide.setAttribute('aria-selected', tab==='guide');
+      UI.tabExamples.setAttribute('aria-selected', tab==='examples');
+
+      UI.tabEss.tabIndex = tab==='essence' ? 0 : -1;
+      UI.tabGuide.tabIndex = tab==='guide' ? 0 : -1;
+      UI.tabExamples.tabIndex = tab==='examples' ? 0 : -1;
+
+      render();
+    }
+
+    function select(key){
+      state.selected = key;
+      // selected highlight
+      for(const k of Object.keys(UI.q)){
+        if(k==='disorder') continue;
+        UI.q[k].classList.toggle('selected', k===key);
+      }
+      // disorder highlight: make it pop when selected
+      UI.q.disorder.style.filter = key==='disorder' ? 'brightness(1.08)' : 'brightness(1.0)';
+
+      UI.dot.style.background = COLORS[key] || 'var(--neutral)';
+      UI.selPill.textContent = CONTENT[key].label;
+
+      render();
+    }
+
+    function esc(s){
+      return s.replace(/[&<>"']/g, (c)=>({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    function render(){
+      const c = CONTENT[state.selected];
+      const badgeColor = COLORS[state.selected] || 'var(--neutral)';
+
+      let body = '';
+
+      if(state.tab==='essence'){
+        body += `
+          <div class="infoHeader">
+            <div>
+              <div class="badge"><span class="dot" style="background:${badgeColor}"></span>${esc(c.label)} <span style="opacity:.62">(${esc(c.en)})</span></div>
+              <h2 class="kTitle">${esc(c.tagline)}</h2>
+            </div>
+          </div>
+          <div class="kv">
+            <div>آلية القرار</div><div>${esc(c.essence.decision)}</div>
+            <div>الأسلوب المناسب</div><div>${esc(c.essence.method)}</div>
+            <div>علامة النجاح</div><div>${esc(c.essence.success)}</div>
+            <div>الخطر الشائع</div><div>${esc(c.essence.risk)}</div>
+          </div>
+        `;
+      }
+
+      if(state.tab==='guide'){
+        body += `
+          <div class="infoHeader">
+            <div class="badge"><span class="dot" style="background:${badgeColor}"></span>دليل سريع — ${esc(c.label)}</div>
+          </div>
+          <ul class="list">${c.guide.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+          <p class="kSub">الفكرة هنا: لا تبحث عن “أفضل حل” أولًا… بل عن “نوع البيئة” التي يتشكل فيها الحل.</p>
+        `;
+      }
+
+      if(state.tab==='examples'){
+        body += `
+          <div class="infoHeader">
+            <div class="badge"><span class="dot" style="background:${badgeColor}"></span>أمثلة — ${esc(c.label)}</div>
+          </div>
+          <ul class="list">${c.examples.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+          <p class="kSub">لو تحب، أقدر أضيف "مولّد سيناريوهات" أكثر عمقًا أو "أسئلة تشخيص" تضعك مباشرة في المجال المناسب.</p>
+        `;
+      }
+
+      UI.info.innerHTML = body;
+    }
+
+    // Events: click quadrants
+    for(const [key, node] of Object.entries(UI.q)){
+      node.addEventListener('click', ()=>select(node.dataset.key));
+      node.addEventListener('keydown', (e)=>{
+        if(e.key==='Enter' || e.key===' ') { e.preventDefault(); select(node.dataset.key); }
+      });
+      node.setAttribute('tabindex', '0');
+      node.setAttribute('role', 'button');
+      node.setAttribute('aria-label', `اختيار ${CONTENT[key]?.label || key}`);
+    }
+
+    // Tabs
+    UI.tabEss.addEventListener('click', ()=>setTab('essence'));
+    UI.tabGuide.addEventListener('click', ()=>setTab('guide'));
+    UI.tabExamples.addEventListener('click', ()=>setTab('examples'));
+
+    // Random case
+    UI.random.addEventListener('click', ()=>{
+      const pick = CASES[Math.floor(Math.random()*CASES.length)];
+      select(pick.key);
+      setTab('examples');
+      // prepend a suggested case
+      const banner = document.createElement('div');
+      banner.className = 'badge';
+      banner.style.marginBottom = '10px';
+      banner.style.background = 'rgba(255,255,255,0.06)';
+      banner.style.borderColor = 'rgba(255,255,255,0.14)';
+      banner.innerHTML = `<span class="dot" style="background:${COLORS[pick.key]}"></span><strong>حالة مقترحة:</strong>&nbsp;${esc(pick.title)} — <span style="opacity:.75">${esc(pick.text)}</span>`;
+      UI.info.prepend(banner);
+      UI.info.focus();
+    });
+
+    UI.reset.addEventListener('click', ()=>{
+      select('disorder');
+      setTab('essence');
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e)=>{
+      if(e.target && (e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA')) return;
+      if(e.key==='1') select('clear');
+      if(e.key==='2') select('complicated');
+      if(e.key==='3') select('complex');
+      if(e.key==='4') select('chaotic');
+      if(e.key==='0') select('disorder');
+      if(e.key.toLowerCase()==='r') { select('disorder'); setTab('essence'); }
+    });
+
+    // init
+    select('disorder');
+    setTab('essence');
+  </script>
+</body>
+</html>
